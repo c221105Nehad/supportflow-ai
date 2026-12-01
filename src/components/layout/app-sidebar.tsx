@@ -1,4 +1,3 @@
-
 import {
   BarChart3,
   ChevronDown,
@@ -43,14 +42,12 @@ const mainNavigation = [
   },
 ];
 
-export function AppSidebar({
-  mobileOpen,
-  onClose,
-}: AppSidebarProps) {
+export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
   return (
     <div
-      className={`fixed inset-0 z-40 ${mobileOpen ? "visible" : "invisible"
-        } lg:visible lg:relative lg:inset-auto lg:z-0 lg:w-64 lg:shrink-0`}
+      className={`fixed inset-0 z-40 ${
+        mobileOpen ? "visible" : "invisible"
+      } lg:visible lg:relative lg:inset-auto lg:z-0 lg:w-64 lg:shrink-0`}
     >
       {/* Mobile overlay */}
       <button
@@ -61,8 +58,10 @@ export function AppSidebar({
       />
 
       <aside
-        className={`absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+        aria-label="Primary navigation"
+        className={`absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
         {/* Brand */}
         <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
@@ -102,9 +101,7 @@ export function AppSidebar({
               <p className="truncate text-sm font-semibold text-slate-800">
                 Acme Support
               </p>
-              <p className="text-xs text-slate-400">
-                Free workspace
-              </p>
+              <p className="text-xs text-slate-400">Free workspace</p>
             </div>
 
             <ChevronDown size={16} className="text-slate-400" />
@@ -127,9 +124,10 @@ export function AppSidebar({
                   to={item.path}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${isActive
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-indigo-50 text-indigo-700"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     }`
                   }
                 >
@@ -163,9 +161,10 @@ export function AppSidebar({
               to="/settings"
               onClick={onClose}
               className={({ isActive }) =>
-                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${isActive
-                  ? "bg-indigo-50 text-indigo-700"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-indigo-50 text-indigo-700"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`
               }
             >
@@ -179,9 +178,7 @@ export function AppSidebar({
         <div className="mx-4 mb-4 rounded-xl bg-slate-50 p-3">
           <div className="mb-2 flex items-center gap-2 text-slate-700">
             <CircleHelp size={17} />
-            <span className="text-xs font-semibold">
-              Need a hand?
-            </span>
+            <span className="text-xs font-semibold">Need a hand?</span>
           </div>
 
           <p className="text-[11px] leading-relaxed text-slate-500">
