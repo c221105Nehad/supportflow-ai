@@ -1,4 +1,3 @@
-
 import {
   Building2,
   CalendarDays,
@@ -6,21 +5,19 @@ import {
   Mail,
   MessageCircle,
   Tag,
+  ArrowLeft,
 } from "lucide-react";
 
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Separator } from "@/components/ui/separator";
 
-import type {
-  Agent,
-  Conversation,
-  Customer,
-} from "../types";
+import type { Agent, Conversation, Customer } from "../types";
 
 interface CustomerDetailsPanelProps {
   customer: Customer;
   conversation: Conversation;
   assignee: Agent | null;
+  onBack: () => void;
 }
 
 const priorityStyles = {
@@ -56,9 +53,7 @@ function DetailRow({
         {label}
       </p>
 
-      <div className="text-xs font-medium text-slate-700">
-        {children}
-      </div>
+      <div className="text-xs font-medium text-slate-700">{children}</div>
     </div>
   );
 }
@@ -67,22 +62,27 @@ export function CustomerDetailsPanel({
   customer,
   conversation,
   assignee,
+  onBack,
 }: CustomerDetailsPanelProps) {
-  const ChannelIcon =
-    conversation.channel === "email" ? Mail : MessageCircle;
+  const ChannelIcon = conversation.channel === "email" ? Mail : MessageCircle;
 
   return (
     <aside className="flex w-full shrink-0 flex-col border-t border-slate-200 bg-white xl:w-[280px] xl:border-l xl:border-t-0">
-
       {/* Panel heading */}
-      <div className="border-b border-slate-100 px-4 py-4">
-        <h2 className="text-xs font-bold text-slate-900">
-          Customer details
-        </h2>
+      <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-4">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to conversation"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 xl:hidden"
+        >
+          <ArrowLeft size={17} />
+        </button>
+
+        <h2 className="text-xs font-bold text-slate-900">Customer details</h2>
       </div>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-
         {/* Customer profile */}
         <section className="flex flex-col items-center text-center">
           <UserAvatar
@@ -93,9 +93,7 @@ export function CustomerDetailsPanel({
             fallbackClassName="bg-indigo-100 text-lg font-bold text-indigo-700"
           />
 
-          <h3 className="text-sm font-bold text-slate-900">
-            {customer.name}
-          </h3>
+          <h3 className="text-sm font-bold text-slate-900">{customer.name}</h3>
 
           <p className="mt-1 break-all text-[11px] text-slate-400">
             {customer.email}
@@ -170,9 +168,7 @@ export function CustomerDetailsPanel({
             <div className="flex items-center gap-2">
               <ChannelIcon size={14} className="text-slate-400" />
               <span className="capitalize">
-                {conversation.channel === "chat"
-                  ? "Live chat"
-                  : "Email"}
+                {conversation.channel === "chat" ? "Live chat" : "Email"}
               </span>
             </div>
           </DetailRow>
@@ -190,9 +186,7 @@ export function CustomerDetailsPanel({
                 <span>{assignee.name}</span>
               </div>
             ) : (
-              <span className="text-amber-600">
-                Unassigned
-              </span>
+              <span className="text-amber-600">Unassigned</span>
             )}
           </DetailRow>
         </section>
@@ -204,9 +198,7 @@ export function CustomerDetailsPanel({
           <div className="flex items-center gap-2">
             <Tag size={13} className="text-slate-400" />
 
-            <h3 className="text-[11px] font-bold text-slate-800">
-              Tags
-            </h3>
+            <h3 className="text-[11px] font-bold text-slate-800">Tags</h3>
           </div>
 
           <div className="flex flex-wrap gap-1.5">

@@ -1,130 +1,192 @@
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Inbox, Users } from "lucide-react";
 
-import { useState } from "react";
+import { ConversationList } from "../components/conversation-list";
+import { ConversationThread } from "../components/conversation-thread";
+import { CustomerDetailsPanel } from "../components/customer-details-panel";
 
 import {
-  ArrowUpRight,
-  CheckCircle2,
-  Clock3,
-  Inbox,
-  MessageSquareText,
-  Search,
-  Sparkles,
-  Users,
-} from "lucide-react";
+  mockAgents,
+  mockConversations,
+  mockCustomers,
+  mockMessages,
+} from "../data/mock-data";
 
-import { UserAvatar } from "@/components/common/user-avatar";
-import { Input } from "@/components/ui/input";
+import type {
+  Conversation,
+  ConversationPriority,
+  Message,
+  TicketStatus,
+} from "../types";
 
-import { ConversationStatusBadge } from "../components/conversation-status-badge";
-import type { ConversationStatus } from "../types";
+import type { MessageComposerPayload } from "../components/reply-composer";
 
-type Conversation = {
-  id: number;
-  name: string;
-  initials: string;
-  subject: string;
-  preview: string;
-  time: string;
-  status: ConversationStatus;
-  avatar: string;
-};
-
-const conversations: Conversation[] = [
-  {
-    id: 1,
-    name: "Emily Carter",
-    initials: "EC",
-    subject: "Order #2048 hasn't arrived yet",
-    preview: "I've been waiting since Tuesday. Could you check the delivery?",
-    time: "4m ago",
-    status: "Needs reply",
-    avatar: "bg-rose-100 text-rose-700",
-  },
-  {
-    id: 2,
-    name: "Marcus Johnson",
-    initials: "MJ",
-    subject: "Unable to update my payment method",
-    preview: "The save button keeps giving me an unexpected error.",
-    time: "18m ago",
-    status: "Open",
-    avatar: "bg-blue-100 text-blue-700",
-  },
-  {
-    id: 3,
-    name: "Olivia Chen",
-    initials: "OC",
-    subject: "Question about the Pro plan",
-    preview: "Could you clarify whether the annual plan includes priority support?",
-    time: "42m ago",
-    status: "Needs reply",
-    avatar: "bg-amber-100 text-amber-700",
-  },
-  {
-    id: 4,
-    name: "Noah Williams",
-    initials: "NW",
-    subject: "Thanks for resolving the login issue",
-    preview: "That fixed it. I appreciate your help!",
-    time: "1h ago",
-    status: "Resolved",
-    avatar: "bg-emerald-100 text-emerald-700",
-  },
-];
-
-const stats = [
-  {
-    label: "Open conversations",
-    value: "24",
-    change: "+8.2%",
-    note: "vs. last week",
-    icon: Inbox,
-    iconStyle: "bg-indigo-50 text-indigo-600",
-  },
-  {
-    label: "Waiting on your team",
-    value: "08",
-    change: "3 urgent",
-    note: "need attention",
-    icon: Clock3,
-    iconStyle: "bg-amber-50 text-amber-600",
-  },
-  {
-    label: "Resolved today",
-    value: "36",
-    change: "+12.5%",
-    note: "vs. yesterday",
-    icon: CheckCircle2,
-    iconStyle: "bg-emerald-50 text-emerald-600",
-  },
-];
-
-const filters = ["All", "Needs reply", "Open", "Resolved"] as const;
-
-type Filter = (typeof filters)[number];
+type MobileView = "list" | "thread" | "details";
 
 export function InboxPage() {
-  const [activeFilter, setActiveFilter] = useState<Filter>("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  // Application data
+  const [conversations, setConversations] = useState<Conversation[]>(() => [
+    ...mockConversations,
+  ]);
 
-  const filteredConversations = conversations.filter((conversation) => {
-    const matchesFilter =
-      activeFilter === "All" || conversation.status === activeFilter;
+  const [messages, setMessages] = useState<Message[]>(() => [...mockMessages]);
 
-    const query = searchQuery.trim().toLowerCase();
+  // Selected conversation
+  const [selectedConversationId, setSelectedConversationId] = useState<
+    string | null
+  >(mockConversations[0]?.id ?? null);
 
-    const matchesSearch =
-      !query ||
-      conversation.name.toLowerCase().includes(query) ||
-      conversation.subject.toLowerCase().includes(query);
+  // Mobile navigation
+  const [mobileView, setMobileView] = useState<MobileView>("list");
 
-    return matchesFilter && matchesSearch;
-  });
+  // Lookup maps
+  const customerById = useMemo(
+    () => new Map(mockCustomers.map((customer) => [customer.id, customer])),
+    [],
+  );
+
+  const agentById = useMemo(
+    () => new Map(mockAgents.map((agent) => [agent.id, agent])),
+    [],
+  );
+
+  // Derived selected conversation
+  const selectedConversation =
+    conversations.find(
+      (conversation) => conversation.id === selectedConversationId,
+    ) ?? null;
+
+  const selectedCustomer = selectedConversation
+    ? (customerById.get(selectedConversation.customerId) ?? null)
+    : null;
+
+  const selectedAssignee = selectedConversation?.assigneeId
+    ? (agentById.get(selectedConversation.assigneeId) ?? null)
+    : null;
+
+  const selectedMessages = useMemo(
+    () =>
+      selectedConversationId
+        ? messages.filter(
+            (message) => message.conversationId === selectedConversationId,
+          )
+        : [],
+    [messages, selectedConversationId],
+  );
+
+  // Mark selected conversation as read.
+  useEffect(() => {
+    if (!selectedConversationId) return;
+
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === selectedConversationId
+          ? { ...conversation, unreadCount: 0 }
+          : conversation,
+      ),
+    );
+  }, [selectedConversationId]);
+
+  // Select a conversation from the list.
+  function handleSelectConversation(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setMobileView("thread");
+  }
+
+  // Send a public reply or internal note.
+  function handleSendMessage(payload: MessageComposerPayload) {
+    if (!selectedConversation) return;
+
+    const currentAgent = mockAgents[0];
+
+    const now = new Date().toISOString();
+
+    const newMessage: Message = {
+      id: crypto.randomUUID(),
+      conversationId: selectedConversation.id,
+      senderId: currentAgent.id,
+      senderType: "agent",
+      senderName: currentAgent.name,
+      body: payload.body,
+      visibility: payload.visibility,
+      createdAt: now,
+      attachments: payload.attachments.map((file) => ({
+        id: crypto.randomUUID(),
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      })),
+    };
+
+    setMessages((current) => [...current, newMessage]);
+
+    setConversations((current) =>
+      current.map((conversation) => {
+        if (conversation.id !== selectedConversation.id) {
+          return conversation;
+        }
+
+        return {
+          ...conversation,
+          updatedAt: now,
+          unreadCount: 0,
+
+          // Public replies reopen resolved conversations.
+          status:
+            conversation.status === "resolved" &&
+            payload.visibility === "public"
+              ? "open"
+              : conversation.status,
+
+          // Automatically assign unassigned conversations
+          // when an agent replies publicly.
+          assigneeId:
+            payload.visibility === "public"
+              ? (conversation.assigneeId ?? currentAgent.id)
+              : conversation.assigneeId,
+        };
+      }),
+    );
+  }
+
+  // Update conversation status.
+  function handleStatusChange(status: TicketStatus) {
+    if (!selectedConversation) return;
+
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === selectedConversation.id
+          ? {
+              ...conversation,
+              status,
+              updatedAt: new Date().toISOString(),
+            }
+          : conversation,
+      ),
+    );
+  }
+
+  // Update conversation priority.
+  function handlePriorityChange(priority: ConversationPriority) {
+    if (!selectedConversation) return;
+
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === selectedConversation.id
+          ? {
+              ...conversation,
+              priority,
+              updatedAt: new Date().toISOString(),
+            }
+          : conversation,
+      ),
+    );
+  }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       {/* Page introduction */}
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
             <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -132,178 +194,95 @@ export function InboxPage() {
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Your inbox at a glance
+            Inbox
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Keep track of customer conversations and what needs your attention.
+            Manage customer conversations and deliver better support.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <Users size={15} />
-          Your support team
+        <div className="flex items-center gap-4 text-xs text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
+            <Inbox size={15} />
+            {
+              conversations.filter((item) => item.status !== "resolved").length
+            }{" "}
+            active
+          </span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <Users size={15} />
+            {mockAgents.length} agents
+          </span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 size={15} />
+            {
+              conversations.filter((item) => item.status === "resolved").length
+            }{" "}
+            resolved
+          </span>
         </div>
-      </section>
+      </div>
 
-      {/* Summary cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <article
-              key={stat.label}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02]"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-500">
-                  {stat.label}
-                </p>
-
-                <div className={`flex size-9 items-center justify-center rounded-lg ${stat.iconStyle}`}>
-                  <Icon size={18} />
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-3xl font-bold tracking-tight text-slate-900">
-                  {stat.value}
-                </span>
-
-                <ArrowUpRight size={15} className="text-emerald-600" />
-                <span className="text-[11px] font-semibold text-emerald-600">
-                  {stat.change}
-                </span>
-              </div>
-
-              <p className="mt-1 text-[11px] text-slate-400">
-                {stat.note}
-              </p>
-            </article>
-          );
-        })}
-      </section>
-
-      {/* Conversations */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02]">
-        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              Recent conversations
-            </h2>
-            <p className="mt-1 text-xs text-slate-400">
-              A quick look at your latest customer activity.
-            </p>
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-
-            <Input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search conversations..."
-              aria-label="Search conversations"
-              className="h-9 w-full border-slate-200 bg-slate-50 pl-9 text-xs text-slate-700 focus-visible:bg-white"
-            />
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="flex gap-5 overflow-x-auto border-b border-slate-100 px-5">
-          {filters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => setActiveFilter(filter)}
-              aria-pressed={activeFilter === filter}
-              className={`relative shrink-0 py-3 text-xs font-semibold transition-colors ${activeFilter === filter
-                  ? "text-indigo-700"
-                  : "text-slate-400 hover:text-slate-700"
-                }`}
-            >
-              {filter}
-
-              {activeFilter === filter && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-indigo-600" />
-              )}
-            </button>
-          ))}
-        </div>
-
+      {/* Three-panel inbox */}
+      <div className="flex min-h-[680px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:h-[calc(100dvh-260px)] xl:min-h-[520px] xl:flex-row">
         {/* Conversation list */}
-        <div>
-          {filteredConversations.length > 0 ? (
-            filteredConversations.map((conversation) => (
-              <article
-                key={conversation.id}
-                className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 last:border-b-0 sm:flex-row sm:items-center"
-              >
-                <UserAvatar
-                  name={conversation.name}
-                  size="default"
-                  className="size-10 shrink-0"
-                  fallbackClassName={`text-xs font-bold ${conversation.avatar}`}
-                />
+        <div
+          className={`min-w-0 ${
+            mobileView === "list" ? "flex" : "hidden"
+          } xl:flex`}
+        >
+          <ConversationList
+            conversations={conversations}
+            customers={mockCustomers}
+            messages={messages}
+            selectedConversationId={selectedConversationId}
+            onSelectConversation={handleSelectConversation}
+          />
+        </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-xs font-semibold text-slate-900">
-                      {conversation.name}
-                    </h3>
-
-                    <span className="text-[10px] text-slate-400">
-                      {conversation.time}
-                    </span>
-                  </div>
-
-                  <p className="mt-1 truncate text-xs font-medium text-slate-700">
-                    {conversation.subject}
-                  </p>
-
-                  <p className="mt-1 truncate text-[11px] text-slate-400">
-                    {conversation.preview}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center sm:justify-end">
-                  <ConversationStatusBadge status={conversation.status} />
-                </div>
-              </article>
-            ))
+        {/* Conversation thread */}
+        <div
+          className={`min-w-0 flex-1 ${
+            mobileView === "thread" ? "flex" : "hidden"
+          } xl:flex`}
+        >
+          {selectedConversation && selectedCustomer ? (
+            <ConversationThread
+              conversation={selectedConversation}
+              customer={selectedCustomer}
+              messages={selectedMessages}
+              onSend={handleSendMessage}
+              onStatusChange={handleStatusChange}
+              onPriorityChange={handlePriorityChange}
+              onBack={() => setMobileView("list")}
+              onShowCustomer={() => setMobileView("details")}
+            />
           ) : (
-            <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
-              <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                <MessageSquareText size={20} />
-              </div>
-
-              <p className="text-sm font-semibold text-slate-700">
-                No conversations found
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">
-                Try changing the filters or search query.
-              </p>
+            <div className="flex min-h-[560px] flex-1 items-center justify-center text-sm text-slate-400">
+              Select a conversation to get started.
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-3">
-          <span className="text-[11px] text-slate-400">
-            Showing {filteredConversations.length} of {conversations.length} sample conversations
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600">
-            <Sparkles size={13} />
-            AI-assisted workspace
-          </span>
+        {/* Customer details */}
+        <div
+          className={`min-w-0 ${
+            mobileView === "details" ? "flex" : "hidden"
+          } xl:flex`}
+        >
+          {selectedConversation && selectedCustomer ? (
+            <CustomerDetailsPanel
+              customer={selectedCustomer}
+              conversation={selectedConversation}
+              assignee={selectedAssignee}
+              onBack={() => setMobileView("thread")}
+            />
+          ) : null}
         </div>
-      </section>
+      </div>
     </div>
   );
 }

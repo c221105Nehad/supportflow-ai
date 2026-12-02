@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
@@ -48,7 +47,7 @@ export function AppShell() {
   }, [mobileOpen]);
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex h-dvh overflow-hidden bg-slate-50 text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-indigo-700 focus:shadow-lg"
@@ -62,14 +61,11 @@ export function AppShell() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader
-          title={pageTitle}
-          onMenuClick={() => setMobileOpen(true)}
-        />
+        <AppHeader title={pageTitle} onMenuClick={() => setMobileOpen(true)} />
 
         <main
           id="main-content"
-          className="min-h-0 min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8"
         >
           <div className="mx-auto w-full max-w-[1440px]">
             <Outlet />

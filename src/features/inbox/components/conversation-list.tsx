@@ -113,7 +113,7 @@ export function ConversationList({
   ]);
 
   return (
-    <aside className="flex min-h-[560px] w-full flex-col border border-slate-200 bg-white md:w-[330px] md:shrink-0">
+    <aside className="flex min-h-[560px] w-full flex-col border border-slate-200 bg-white xl:min-h-0 xl:w-[330px] xl:shrink-0 xl:border-b-0 xl:border-r">
 
       {/* Header */}
       <div className="space-y-4 border-b border-slate-100 p-4">

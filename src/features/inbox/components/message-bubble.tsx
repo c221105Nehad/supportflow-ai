@@ -1,9 +1,10 @@
 
-import { LockKeyhole } from "lucide-react";
+import { FileText, LockKeyhole } from "lucide-react";
+// import { FileText, LockKeyhole, Paperclip } from "lucide-react";
 
 import { UserAvatar } from "@/components/common/user-avatar";
 
-import type { Message } from "../types";
+import type { Message, MessageAttachment } from "../types";
 
 interface MessageBubbleProps {
   message: Message;
@@ -18,13 +19,58 @@ function formatTimestamp(value: string) {
   }).format(new Date(value));
 }
 
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function MessageAttachments({
+  attachments,
+  isAgent = false,
+}: {
+  attachments: MessageAttachment[];
+  isAgent?: boolean;
+}) {
+  if (attachments.length === 0) return null;
+
+  return (
+    <div className="mt-3 space-y-1.5">
+      {attachments.map((attachment) => (
+        <div
+          key={attachment.id}
+          className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 ${
+            isAgent
+              ? "border-white/20 bg-white/10"
+              : "border-slate-200 bg-white/70"
+          }`}
+        >
+          <FileText size={15} className="shrink-0" />
+
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-semibold">
+              {attachment.name}
+            </p>
+
+            <p className="text-[9px] opacity-70">
+              {formatFileSize(attachment.size)}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isAgent = message.senderType === "agent";
   const isInternal = message.visibility === "internal";
-
   const timestamp = formatTimestamp(message.createdAt);
 
-  // Private internal note
   if (isInternal) {
     return (
       <div
@@ -52,6 +98,10 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           {message.body}
         </p>
 
+        <MessageAttachments
+          attachments={message.attachments ?? []}
+        />
+
         <p className="mt-3 text-[10px] font-semibold text-amber-700">
           Added by {message.senderName}
         </p>
@@ -59,7 +109,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
     );
   }
 
-  // Public customer or agent message
   return (
     <div
       className={`flex items-end gap-2.5 ${
@@ -103,6 +152,11 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           <p className="whitespace-pre-wrap break-words text-xs leading-relaxed">
             {message.body}
           </p>
+
+          <MessageAttachments
+            attachments={message.attachments ?? []}
+            isAgent={isAgent}
+          />
         </div>
       </div>
 

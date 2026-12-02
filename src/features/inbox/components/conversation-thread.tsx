@@ -1,11 +1,23 @@
 
-import { Mail, MessageCircle, Tag } from "lucide-react";
+import {
+  ArrowLeft,
+  Mail,
+  MessageCircle,
+  UserRound,
+} from "lucide-react";
 
 import type {
   Conversation,
+  ConversationPriority,
   Customer,
   Message,
+  TicketStatus,
 } from "../types";
+
+import {
+  ReplyComposer,
+  type MessageComposerPayload,
+} from "./reply-composer";
 
 import { MessageBubble } from "./message-bubble";
 
@@ -13,26 +25,12 @@ interface ConversationThreadProps {
   conversation: Conversation;
   customer: Customer;
   messages: Message[];
+  onSend: (payload: MessageComposerPayload) => void;
+  onStatusChange: (status: TicketStatus) => void;
+  onPriorityChange: (priority: ConversationPriority) => void;
+  onBack: () => void;
+  onShowCustomer: () => void;
 }
-
-const statusStyles = {
-  open: "bg-indigo-50 text-indigo-700",
-  pending: "bg-amber-50 text-amber-700",
-  resolved: "bg-emerald-50 text-emerald-700",
-};
-
-const statusLabels = {
-  open: "Open",
-  pending: "Pending",
-  resolved: "Resolved",
-};
-
-const priorityStyles = {
-  low: "bg-slate-100 text-slate-600",
-  normal: "bg-blue-50 text-blue-700",
-  high: "bg-orange-50 text-orange-700",
-  urgent: "bg-rose-50 text-rose-700",
-};
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-US", {
@@ -46,6 +44,11 @@ export function ConversationThread({
   conversation,
   customer,
   messages,
+  onSend,
+  onStatusChange,
+  onPriorityChange,
+  onBack,
+  onShowCustomer,
 }: ConversationThreadProps) {
   const ChannelIcon =
     conversation.channel === "email" ? Mail : MessageCircle;
@@ -60,46 +63,86 @@ export function ConversationThread({
     <section className="flex min-h-[560px] min-w-0 flex-1 flex-col bg-white">
 
       {/* Conversation header */}
-      <header className="border-b border-slate-100 px-5 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold leading-relaxed text-slate-900">
-              {conversation.subject}
-            </h2>
+      <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
+        <div className="flex items-start justify-between gap-3">
 
-            <p className="mt-1 text-[11px] text-slate-400">
-              {customer.name} · {customer.email}
-            </p>
+          <div className="flex min-w-0 items-start gap-2">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to conversations"
+              className="mt-0.5 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 xl:hidden"
+            >
+              <ArrowLeft size={18} />
+            </button>
+
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold leading-relaxed text-slate-900">
+                {conversation.subject}
+              </h2>
+
+              <p className="mt-1 truncate text-[11px] text-slate-400">
+                {customer.name} · {customer.email}
+              </p>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <span
-              className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyles[conversation.status]}`}
-            >
-              {statusLabels[conversation.status]}
-            </span>
-
-            <span
-              className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${priorityStyles[conversation.priority]}`}
-            >
-              {conversation.priority}
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={onShowCustomer}
+            aria-label="View customer details"
+            className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 xl:hidden"
+          >
+            <UserRound size={16} />
+          </button>
         </div>
 
-        {/* Metadata */}
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-500">
-            <ChannelIcon size={13} />
-            {conversation.channel === "email" ? "Email" : "Live chat"}
-          </span>
+        {/* Conversation metadata and controls */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
 
-          {conversation.tags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-500">
-              <Tag size={12} />
-              {conversation.tags.join(", ")}
+              <ChannelIcon size={13} />
+              {conversation.channel === "email" ? "Email" : "Live chat"}
             </span>
-          )}
+
+            <span className="text-[10px] text-slate-400">
+              {conversation.tags.join(" · ")}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+
+            <select
+              value={conversation.status}
+              onChange={(event) =>
+                onStatusChange(event.target.value as TicketStatus)
+              }
+              aria-label="Change conversation status"
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-semibold capitalize text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="open">Open</option>
+              <option value="pending">Pending</option>
+              <option value="resolved">Resolved</option>
+            </select>
+
+            <select
+              value={conversation.priority}
+              onChange={(event) =>
+                onPriorityChange(
+                  event.target.value as ConversationPriority
+                )
+              }
+              aria-label="Change conversation priority"
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-semibold capitalize text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="low">Low priority</option>
+              <option value="normal">Normal priority</option>
+              <option value="high">High priority</option>
+              <option value="urgent">Urgent priority</option>
+            </select>
+
+          </div>
         </div>
       </header>
 
@@ -136,11 +179,15 @@ export function ConversationThread({
             </p>
 
             <p className="mt-1 text-xs text-slate-400">
-              This conversation doesn't contain any messages.
+              Start the conversation by sending a reply.
             </p>
           </div>
         )}
       </div>
+
+      {/* Reply composer */}
+      <ReplyComposer onSend={onSend} />
+
     </section>
   );
 }

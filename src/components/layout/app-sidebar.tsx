@@ -22,7 +22,7 @@ const mainNavigation = [
     label: "Inbox",
     path: "/inbox",
     icon: Inbox,
-    count: "12",
+    count: `${countUnreadConversations(10)}`,
   },
   {
     label: "AI assistant",
@@ -41,6 +41,11 @@ const mainNavigation = [
     icon: BarChart3,
   },
 ];
+
+function countUnreadConversations(count: number) {
+  // Replace this with your actual logic to count unread conversations
+  return count.toString();
+}
 
 export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
   return (
