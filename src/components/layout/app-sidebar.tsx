@@ -43,16 +43,14 @@ const mainNavigation = [
 ];
 
 
-const unreadConversationCount = useInboxStore(
-    (state) =>
-      state.conversations.filter((conversation) => conversation.unreadCount > 0)
-        .length,
-  );
-
-
 export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
 
-  
+  const unreadConversationCount = useInboxStore(
+    (state) =>
+      state.conversations.filter(
+        (conversation) => conversation.unreadCount > 0
+      ).length
+  );
 
   return (
     <div

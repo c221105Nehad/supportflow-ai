@@ -1,7 +1,7 @@
-
 import { create } from "zustand";
 
 import {
+  CURRENT_AGENT_ID,
   mockAgents,
   mockConversations,
   mockMessages,
@@ -24,36 +24,27 @@ interface InboxStore {
 
   sendMessage: (payload: MessageSubmission) => void;
 
-  changeStatus: (
-    conversationId: string,
-    status: TicketStatus
-  ) => void;
+  changeStatus: (conversationId: string, status: TicketStatus) => void;
 
   changePriority: (
     conversationId: string,
-    priority: ConversationPriority
+    priority: ConversationPriority,
   ) => void;
 
-  assignAgent: (
-    conversationId: string,
-    agentId: string | null
-  ) => void;
+  assignAgent: (conversationId: string, agentId: string | null) => void;
 }
 
 // Select the most recently updated conversation initially.
 const initialSelectedId =
   [...mockConversations].sort(
-    (a, b) =>
-      new Date(b.updatedAt).getTime() -
-      new Date(a.updatedAt).getTime()
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   )[0]?.id ?? null;
 
 // The initially selected conversation is considered read.
-const initialConversations = mockConversations.map(
-  (conversation) =>
-    conversation.id === initialSelectedId
-      ? { ...conversation, unreadCount: 0 }
-      : { ...conversation }
+const initialConversations = mockConversations.map((conversation) =>
+  conversation.id === initialSelectedId
+    ? { ...conversation, unreadCount: 0 }
+    : { ...conversation },
 );
 
 export const useInboxStore = create<InboxStore>((set, get) => ({
@@ -69,7 +60,7 @@ export const useInboxStore = create<InboxStore>((set, get) => ({
       conversations: state.conversations.map((conversation) =>
         conversation.id === id
           ? { ...conversation, unreadCount: 0 }
-          : conversation
+          : conversation,
       ),
     }));
   },
@@ -82,10 +73,12 @@ export const useInboxStore = create<InboxStore>((set, get) => ({
     if (!conversationId) return;
 
     const conversationExists = state.conversations.some(
-      (conversation) => conversation.id === conversationId
+      (conversation) => conversation.id === conversationId,
     );
 
-    const currentAgent = mockAgents[0];
+    const currentAgent = mockAgents.find(
+      (agent) => agent.id === CURRENT_AGENT_ID,
+    );
 
     if (!conversationExists || !currentAgent) return;
 
@@ -130,7 +123,7 @@ export const useInboxStore = create<InboxStore>((set, get) => ({
 
           assigneeId:
             payload.visibility === "public"
-              ? conversation.assigneeId ?? currentAgent.id
+              ? (conversation.assigneeId ?? currentAgent.id)
               : conversation.assigneeId,
         };
       }),
@@ -147,7 +140,7 @@ export const useInboxStore = create<InboxStore>((set, get) => ({
               status,
               updatedAt: new Date().toISOString(),
             }
-          : conversation
+          : conversation,
       ),
     }));
   },
@@ -162,7 +155,7 @@ export const useInboxStore = create<InboxStore>((set, get) => ({
               priority,
               updatedAt: new Date().toISOString(),
             }
-          : conversation
+          : conversation,
       ),
     }));
   },
@@ -177,7 +170,7 @@ export const useInboxStore = create<InboxStore>((set, get) => ({
               assigneeId: agentId,
               updatedAt: new Date().toISOString(),
             }
-          : conversation
+          : conversation,
       ),
     }));
   },

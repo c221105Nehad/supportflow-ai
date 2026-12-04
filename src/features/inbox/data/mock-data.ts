@@ -299,3 +299,10 @@ export const mockMessages: Message[] = [
     createdAt: "2026-12-01T11:15:00+06:00",
   },
 ];
+
+
+/**
+ * Currently authenticated demonstration agent.
+ * This will eventually come from authentication.
+ */
+export const CURRENT_AGENT_ID = "agent-001";

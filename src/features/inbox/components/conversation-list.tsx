@@ -1,17 +1,29 @@
 
 import { useMemo, useState } from "react";
-import { Inbox, Search } from "lucide-react";
+import {
+  Inbox,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 
+import { CURRENT_AGENT_ID } from "../data/mock-data";
+
 import type {
   Conversation,
+  ConversationPriority,
   Customer,
   Message,
   TicketStatus,
 } from "../types";
 
 import { ConversationListItem } from "./conversation-list-item";
+
+type StatusFilter = "all" | TicketStatus;
+type AssignmentFilter = "all" | "mine" | "unassigned";
+type PriorityFilter = "all" | ConversationPriority;
+type SortOption = "newest" | "oldest" | "priority";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -21,14 +33,22 @@ interface ConversationListProps {
   onSelectConversation: (conversationId: string) => void;
 }
 
-type StatusFilter = "all" | TicketStatus;
-
 const filters: { label: string; value: StatusFilter }[] = [
   { label: "All", value: "all" },
   { label: "Open", value: "open" },
   { label: "Pending", value: "pending" },
   { label: "Resolved", value: "resolved" },
 ];
+
+const priorityRank: Record<ConversationPriority, number> = {
+  urgent: 4,
+  high: 3,
+  normal: 2,
+  low: 1,
+};
+
+const selectClassName =
+  "h-8 min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-medium text-slate-600 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100";
 
 export function ConversationList({
   conversations,
@@ -41,6 +61,17 @@ export function ConversationList({
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>("all");
 
+  const [assignmentFilter, setAssignmentFilter] =
+    useState<AssignmentFilter>("all");
+
+  const [priorityFilter, setPriorityFilter] =
+    useState<PriorityFilter>("all");
+
+  const [sortOption, setSortOption] =
+    useState<SortOption>("newest");
+
+  const [unreadOnly, setUnreadOnly] = useState(false);
+
   // Customer lookup by ID.
   const customerById = useMemo(
     () =>
@@ -50,7 +81,7 @@ export function ConversationList({
     [customers]
   );
 
-  // Latest message lookup by conversation ID.
+  // Find the latest message for each conversation.
   const latestMessageByConversation = useMemo(() => {
     const latest = new Map<string, Message>();
 
@@ -69,7 +100,7 @@ export function ConversationList({
     return latest;
   }, [messages]);
 
-  // Search, filter, and sort conversations.
+  // Apply all filters and sorting rules.
   const filteredConversations = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -85,32 +116,94 @@ export function ConversationList({
           statusFilter === "all" ||
           conversation.status === statusFilter;
 
+        const matchesAssignment =
+          assignmentFilter === "all" ||
+          (assignmentFilter === "mine" &&
+            conversation.assigneeId === CURRENT_AGENT_ID) ||
+          (assignmentFilter === "unassigned" &&
+            conversation.assigneeId === null);
+
+        const matchesPriority =
+          priorityFilter === "all" ||
+          conversation.priority === priorityFilter;
+
+        const matchesUnread =
+          !unreadOnly || conversation.unreadCount > 0;
+
         const searchableText = [
           conversation.subject,
           customer?.name,
           customer?.email,
           latestMessage?.body,
+          ...conversation.tags,
         ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
 
-        const matchesSearch = searchableText.includes(query);
+        const matchesSearch =
+          searchableText.includes(query);
 
-        return matchesStatus && matchesSearch;
+        return (
+          matchesStatus &&
+          matchesAssignment &&
+          matchesPriority &&
+          matchesUnread &&
+          matchesSearch
+        );
       })
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        if (sortOption === "oldest") {
+          return (
+            new Date(a.updatedAt).getTime() -
+            new Date(b.updatedAt).getTime()
+          );
+        }
+
+        if (sortOption === "priority") {
+          const priorityDifference =
+            priorityRank[b.priority] -
+            priorityRank[a.priority];
+
+          if (priorityDifference !== 0) {
+            return priorityDifference;
+          }
+        }
+
+        // Default: newest activity first.
+        return (
           new Date(b.updatedAt).getTime() -
           new Date(a.updatedAt).getTime()
-      );
+        );
+      });
   }, [
     conversations,
     customerById,
     latestMessageByConversation,
     searchQuery,
     statusFilter,
+    assignmentFilter,
+    priorityFilter,
+    sortOption,
+    unreadOnly,
   ]);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    statusFilter !== "all" ||
+    assignmentFilter !== "all" ||
+    priorityFilter !== "all" ||
+    unreadOnly ||
+    sortOption !== "newest";
+
+  function clearFilters() {
+    setSearchQuery("");
+    setStatusFilter("all");
+    setAssignmentFilter("all");
+    setPriorityFilter("all");
+    setSortOption("newest");
+    setUnreadOnly(false);
+  }
 
   return (
     <aside className="flex min-h-[560px] w-full flex-col border border-slate-200 bg-white xl:min-h-0 xl:w-[330px] xl:shrink-0 xl:border-b-0 xl:border-r">
@@ -165,6 +258,88 @@ export function ConversationList({
             </button>
           ))}
         </div>
+
+        {/* Advanced filters */}
+        <div className="space-y-2 border-t border-slate-100 pt-3">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+            <SlidersHorizontal size={13} />
+            Advanced filters
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={assignmentFilter}
+              onChange={(event) =>
+                setAssignmentFilter(
+                  event.target.value as AssignmentFilter
+                )
+              }
+              aria-label="Filter by assignment"
+              className={selectClassName}
+            >
+              <option value="all">All assignments</option>
+              <option value="mine">Assigned to me</option>
+              <option value="unassigned">Unassigned</option>
+            </select>
+
+            <select
+              value={priorityFilter}
+              onChange={(event) =>
+                setPriorityFilter(
+                  event.target.value as PriorityFilter
+                )
+              }
+              aria-label="Filter by priority"
+              className={selectClassName}
+            >
+              <option value="all">All priorities</option>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="normal">Normal</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setUnreadOnly((current) => !current)}
+              aria-pressed={unreadOnly}
+              className={`rounded-lg px-2.5 py-1.5 text-[10px] font-semibold transition-colors ${
+                unreadOnly
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "bg-slate-50 text-slate-500 hover:bg-slate-100"
+              }`}
+            >
+              Unread only
+            </button>
+
+            <select
+              value={sortOption}
+              onChange={(event) =>
+                setSortOption(event.target.value as SortOption)
+              }
+              aria-label="Sort conversations"
+              className={selectClassName}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="priority">Highest priority</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Conversation items */}
@@ -175,7 +350,7 @@ export function ConversationList({
               conversation.customerId
             );
 
-            // Skip records with missing customer references.
+            // Ignore records with missing customer references.
             if (!customer) return null;
 
             return (
@@ -202,8 +377,18 @@ export function ConversationList({
             </p>
 
             <p className="mt-1 text-xs text-slate-400">
-              Try another search or status filter.
+              Try changing your search or filters.
             </p>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+              >
+                Clear all filters
+              </button>
+            )}
           </div>
         )}
       </div>
