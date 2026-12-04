@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { NavLink } from "react-router";
+import { useInboxStore } from "@/features/inbox/store/inbox-store";
 
 interface AppSidebarProps {
   mobileOpen: boolean;
@@ -22,7 +23,6 @@ const mainNavigation = [
     label: "Inbox",
     path: "/inbox",
     icon: Inbox,
-    count: `${countUnreadConversations(10)}`,
   },
   {
     label: "AI assistant",
@@ -42,17 +42,22 @@ const mainNavigation = [
   },
 ];
 
-function countUnreadConversations(count: number) {
-  // Replace this with your actual logic to count unread conversations
-  return count.toString();
-}
+
+const unreadConversationCount = useInboxStore(
+    (state) =>
+      state.conversations.filter((conversation) => conversation.unreadCount > 0)
+        .length,
+  );
+
 
 export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
+
+  
+
   return (
     <div
-      className={`fixed inset-0 z-40 ${
-        mobileOpen ? "visible" : "invisible"
-      } lg:visible lg:relative lg:inset-auto lg:z-0 lg:w-64 lg:shrink-0`}
+      className={`fixed inset-0 z-40 ${mobileOpen ? "visible" : "invisible"
+        } lg:visible lg:relative lg:inset-auto lg:z-0 lg:w-64 lg:shrink-0`}
     >
       {/* Mobile overlay */}
       <button
@@ -64,9 +69,8 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
 
       <aside
         aria-label="Primary navigation"
-        className={`absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         {/* Brand */}
         <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
@@ -129,10 +133,9 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
                   to={item.path}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
-                      isActive
-                        ? "bg-indigo-50 text-indigo-700"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${isActive
+                      ? "bg-indigo-50 text-indigo-700"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     }`
                   }
                 >
@@ -140,9 +143,9 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
 
                   <span className="flex-1">{item.label}</span>
 
-                  {item.count && (
+                  {item.path === "/inbox" && unreadConversationCount > 0 && (
                     <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
-                      {item.count}
+                      {unreadConversationCount}
                     </span>
                   )}
 
@@ -166,10 +169,9 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
               to="/settings"
               onClick={onClose}
               className={({ isActive }) =>
-                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-indigo-50 text-indigo-700"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${isActive
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`
               }
             >

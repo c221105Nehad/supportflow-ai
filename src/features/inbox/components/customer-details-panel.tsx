@@ -17,6 +17,8 @@ interface CustomerDetailsPanelProps {
   customer: Customer;
   conversation: Conversation;
   assignee: Agent | null;
+  agents: Agent[];
+  onAssigneeChange: (agentId: string | null) => void;
   onBack: () => void;
 }
 
@@ -62,6 +64,8 @@ export function CustomerDetailsPanel({
   customer,
   conversation,
   assignee,
+  agents,
+  onAssigneeChange,
   onBack,
 }: CustomerDetailsPanelProps) {
   const ChannelIcon = conversation.channel === "email" ? Mail : MessageCircle;
@@ -174,20 +178,35 @@ export function CustomerDetailsPanel({
           </DetailRow>
 
           <DetailRow label="Assigned agent">
-            {assignee ? (
+            <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <UserAvatar
-                  name={assignee.name}
+                  name={assignee?.name ?? "Unassigned"}
                   size="sm"
                   className="size-6"
                   fallbackClassName="bg-indigo-100 text-[9px] font-bold text-indigo-700"
                 />
 
-                <span>{assignee.name}</span>
+                <span>{assignee?.name ?? "Unassigned"}</span>
               </div>
-            ) : (
-              <span className="text-amber-600">Unassigned</span>
-            )}
+
+              <select
+                value={conversation.assigneeId ?? ""}
+                onChange={(event) =>
+                  onAssigneeChange(event.target.value || null)
+                }
+                aria-label="Assign support agent"
+                className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              >
+                <option value="">Unassigned</option>
+
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </DetailRow>
         </section>
 

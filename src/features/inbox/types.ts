@@ -97,3 +97,9 @@ export interface Conversation {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface MessageSubmission {
+  body: string;
+  visibility: "public" | "internal";
+  attachments: File[];
+}

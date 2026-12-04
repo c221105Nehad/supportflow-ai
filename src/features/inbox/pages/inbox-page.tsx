@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+
+import { useMemo, useState } from "react";
 import { CheckCircle2, Inbox, Users } from "lucide-react";
 
 import { ConversationList } from "../components/conversation-list";
@@ -7,15 +8,13 @@ import { CustomerDetailsPanel } from "../components/customer-details-panel";
 
 import {
   mockAgents,
-  mockConversations,
   mockCustomers,
-  mockMessages,
 } from "../data/mock-data";
 
+import { useInboxStore } from "../store/inbox-store";
+
 import type {
-  Conversation,
   ConversationPriority,
-  Message,
   TicketStatus,
 } from "../types";
 
@@ -24,167 +23,107 @@ import type { MessageComposerPayload } from "../components/reply-composer";
 type MobileView = "list" | "thread" | "details";
 
 export function InboxPage() {
-  // Application data
-  const [conversations, setConversations] = useState<Conversation[]>(() => [
-    ...mockConversations,
-  ]);
-
-  const [messages, setMessages] = useState<Message[]>(() => [...mockMessages]);
-
-  // Selected conversation
-  const [selectedConversationId, setSelectedConversationId] = useState<
-    string | null
-  >(mockConversations[0]?.id ?? null);
-
-  // Mobile navigation
-  const [mobileView, setMobileView] = useState<MobileView>("list");
-
-  // Lookup maps
-  const customerById = useMemo(
-    () => new Map(mockCustomers.map((customer) => [customer.id, customer])),
-    [],
+  // Read global application state.
+  const conversations = useInboxStore(
+    (state) => state.conversations
   );
 
-  const agentById = useMemo(
-    () => new Map(mockAgents.map((agent) => [agent.id, agent])),
-    [],
+  const messages = useInboxStore(
+    (state) => state.messages
   );
 
-  // Derived selected conversation
-  const selectedConversation =
-    conversations.find(
-      (conversation) => conversation.id === selectedConversationId,
-    ) ?? null;
+  const selectedConversationId = useInboxStore(
+    (state) => state.selectedConversationId
+  );
+
+  // Retrieve global actions.
+  const selectConversation = useInboxStore(
+    (state) => state.selectConversation
+  );
+
+  const sendMessage = useInboxStore(
+    (state) => state.sendMessage
+  );
+
+  const changeStatus = useInboxStore(
+    (state) => state.changeStatus
+  );
+
+  const changePriority = useInboxStore(
+    (state) => state.changePriority
+  );
+
+  const assignAgent = useInboxStore(
+    (state) => state.assignAgent
+  );
+
+  // Local navigation state.
+  const [mobileView, setMobileView] =
+    useState<MobileView>("list");
+
+  // Resolve selected conversation.
+  const selectedConversation = conversations.find(
+    (conversation) =>
+      conversation.id === selectedConversationId
+  ) ?? null;
 
   const selectedCustomer = selectedConversation
-    ? (customerById.get(selectedConversation.customerId) ?? null)
+    ? mockCustomers.find(
+        (customer) =>
+          customer.id === selectedConversation.customerId
+      ) ?? null
     : null;
 
-  const selectedAssignee = selectedConversation?.assigneeId
-    ? (agentById.get(selectedConversation.assigneeId) ?? null)
-    : null;
+  const selectedAssignee =
+    selectedConversation?.assigneeId
+      ? mockAgents.find(
+          (agent) =>
+            agent.id === selectedConversation.assigneeId
+        ) ?? null
+      : null;
 
+  // Retrieve selected conversation messages.
   const selectedMessages = useMemo(
     () =>
       selectedConversationId
         ? messages.filter(
-            (message) => message.conversationId === selectedConversationId,
+            (message) =>
+              message.conversationId === selectedConversationId
           )
         : [],
-    [messages, selectedConversationId],
+    [messages, selectedConversationId]
   );
 
-  // Mark selected conversation as read.
-  useEffect(() => {
-    if (!selectedConversationId) return;
-
-    setConversations((current) =>
-      current.map((conversation) =>
-        conversation.id === selectedConversationId
-          ? { ...conversation, unreadCount: 0 }
-          : conversation,
-      ),
-    );
-  }, [selectedConversationId]);
-
-  // Select a conversation from the list.
   function handleSelectConversation(conversationId: string) {
-    setSelectedConversationId(conversationId);
+    selectConversation(conversationId);
     setMobileView("thread");
   }
 
-  // Send a public reply or internal note.
   function handleSendMessage(payload: MessageComposerPayload) {
-    if (!selectedConversation) return;
-
-    const currentAgent = mockAgents[0];
-
-    const now = new Date().toISOString();
-
-    const newMessage: Message = {
-      id: crypto.randomUUID(),
-      conversationId: selectedConversation.id,
-      senderId: currentAgent.id,
-      senderType: "agent",
-      senderName: currentAgent.name,
-      body: payload.body,
-      visibility: payload.visibility,
-      createdAt: now,
-      attachments: payload.attachments.map((file) => ({
-        id: crypto.randomUUID(),
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      })),
-    };
-
-    setMessages((current) => [...current, newMessage]);
-
-    setConversations((current) =>
-      current.map((conversation) => {
-        if (conversation.id !== selectedConversation.id) {
-          return conversation;
-        }
-
-        return {
-          ...conversation,
-          updatedAt: now,
-          unreadCount: 0,
-
-          // Public replies reopen resolved conversations.
-          status:
-            conversation.status === "resolved" &&
-            payload.visibility === "public"
-              ? "open"
-              : conversation.status,
-
-          // Automatically assign unassigned conversations
-          // when an agent replies publicly.
-          assigneeId:
-            payload.visibility === "public"
-              ? (conversation.assigneeId ?? currentAgent.id)
-              : conversation.assigneeId,
-        };
-      }),
-    );
+    sendMessage(payload);
   }
 
-  // Update conversation status.
   function handleStatusChange(status: TicketStatus) {
-    if (!selectedConversation) return;
+    if (!selectedConversationId) return;
 
-    setConversations((current) =>
-      current.map((conversation) =>
-        conversation.id === selectedConversation.id
-          ? {
-              ...conversation,
-              status,
-              updatedAt: new Date().toISOString(),
-            }
-          : conversation,
-      ),
-    );
+    changeStatus(selectedConversationId, status);
   }
 
-  // Update conversation priority.
   function handlePriorityChange(priority: ConversationPriority) {
-    if (!selectedConversation) return;
+    if (!selectedConversationId) return;
 
-    setConversations((current) =>
-      current.map((conversation) =>
-        conversation.id === selectedConversation.id
-          ? {
-              ...conversation,
-              priority,
-              updatedAt: new Date().toISOString(),
-            }
-          : conversation,
-      ),
-    );
+    changePriority(selectedConversationId, priority);
+  }
+
+  function handleAssigneeChange(agentId: string | null) {
+    if (!selectedConversationId) return;
+
+    assignAgent(selectedConversationId, agentId);
   }
 
   return (
     <div className="space-y-5">
+
       {/* Page introduction */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -205,10 +144,9 @@ export function InboxPage() {
         <div className="flex items-center gap-4 text-xs text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Inbox size={15} />
-            {
-              conversations.filter((item) => item.status !== "resolved").length
-            }{" "}
-            active
+            {conversations.filter(
+              (item) => item.status !== "resolved"
+            ).length} active
           </span>
 
           <span className="inline-flex items-center gap-1.5">
@@ -218,16 +156,16 @@ export function InboxPage() {
 
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 size={15} />
-            {
-              conversations.filter((item) => item.status === "resolved").length
-            }{" "}
-            resolved
+            {conversations.filter(
+              (item) => item.status === "resolved"
+            ).length} resolved
           </span>
         </div>
       </div>
 
       {/* Three-panel inbox */}
       <div className="flex min-h-[680px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:h-[calc(100dvh-260px)] xl:min-h-[520px] xl:flex-row">
+
         {/* Conversation list */}
         <div
           className={`min-w-0 ${
@@ -279,9 +217,12 @@ export function InboxPage() {
               conversation={selectedConversation}
               assignee={selectedAssignee}
               onBack={() => setMobileView("thread")}
+              agents={mockAgents}
+              onAssigneeChange={handleAssigneeChange}
             />
           ) : null}
         </div>
+
       </div>
     </div>
   );
