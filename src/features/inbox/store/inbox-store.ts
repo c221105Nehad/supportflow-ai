@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   CURRENT_AGENT_ID,
@@ -32,146 +33,182 @@ interface InboxStore {
   ) => void;
 
   assignAgent: (conversationId: string, agentId: string | null) => void;
+
+  resetDemoData: () => void;
 }
 
-// Select the most recently updated conversation initially.
+// Find the most recently updated conversation.
 const initialSelectedId =
   [...mockConversations].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   )[0]?.id ?? null;
 
-// The initially selected conversation is considered read.
+// Mark the initial conversation as read.
 const initialConversations = mockConversations.map((conversation) =>
   conversation.id === initialSelectedId
     ? { ...conversation, unreadCount: 0 }
     : { ...conversation },
 );
 
-export const useInboxStore = create<InboxStore>((set, get) => ({
-  conversations: initialConversations,
-  messages: [...mockMessages],
-  selectedConversationId: initialSelectedId,
+export const useInboxStore = create<InboxStore>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      conversations: initialConversations,
+      messages: [...mockMessages],
+      selectedConversationId: initialSelectedId,
 
-  // Select a conversation and clear its unread count.
-  selectConversation: (id) => {
-    set((state) => ({
-      selectedConversationId: id,
+      // Select conversation and clear unread count.
+      selectConversation: (id) => {
+        set((state) => ({
+          selectedConversationId: id,
 
-      conversations: state.conversations.map((conversation) =>
-        conversation.id === id
-          ? { ...conversation, unreadCount: 0 }
-          : conversation,
-      ),
-    }));
-  },
+          conversations: state.conversations.map((conversation) =>
+            conversation.id === id
+              ? { ...conversation, unreadCount: 0 }
+              : conversation,
+          ),
+        }));
+      },
 
-  // Add a public reply or internal note.
-  sendMessage: (payload) => {
-    const state = get();
-    const conversationId = state.selectedConversationId;
+      // Send public reply or internal note.
+      sendMessage: (payload) => {
+        const state = get();
+        const conversationId = state.selectedConversationId;
 
-    if (!conversationId) return;
+        if (!conversationId || !payload.body.trim()) return;
 
-    const conversationExists = state.conversations.some(
-      (conversation) => conversation.id === conversationId,
-    );
+        const conversationExists = state.conversations.some(
+          (conversation) => conversation.id === conversationId,
+        );
 
-    const currentAgent = mockAgents.find(
-      (agent) => agent.id === CURRENT_AGENT_ID,
-    );
+        const currentAgent = mockAgents.find(
+          (agent) => agent.id === CURRENT_AGENT_ID,
+        );
 
-    if (!conversationExists || !currentAgent) return;
+        if (!conversationExists || !currentAgent) return;
 
-    const now = new Date().toISOString();
+        const now = new Date().toISOString();
 
-    const newMessage: Message = {
-      id: crypto.randomUUID(),
-      conversationId,
-      senderId: currentAgent.id,
-      senderType: "agent",
-      senderName: currentAgent.name,
-      body: payload.body,
-      visibility: payload.visibility,
-      createdAt: now,
+        const newMessage: Message = {
+          id: crypto.randomUUID(),
+          conversationId,
+          senderId: currentAgent.id,
+          senderType: "agent",
+          senderName: currentAgent.name,
+          body: payload.body.trim(),
+          visibility: payload.visibility,
+          createdAt: now,
 
-      attachments: payload.attachments.map((file) => ({
-        id: crypto.randomUUID(),
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      })),
-    };
-
-    set((current) => ({
-      messages: [...current.messages, newMessage],
-
-      conversations: current.conversations.map((conversation) => {
-        if (conversation.id !== conversationId) {
-          return conversation;
-        }
-
-        return {
-          ...conversation,
-          updatedAt: now,
-          unreadCount: 0,
-
-          status:
-            conversation.status === "resolved" &&
-            payload.visibility === "public"
-              ? "open"
-              : conversation.status,
-
-          assigneeId:
-            payload.visibility === "public"
-              ? (conversation.assigneeId ?? currentAgent.id)
-              : conversation.assigneeId,
+          attachments: payload.attachments.map((file) => ({
+            id: crypto.randomUUID(),
+            name: file.name,
+            type: file.type,
+            size: file.size,
+          })),
         };
+
+        set((current) => ({
+          messages: [...current.messages, newMessage],
+
+          conversations: current.conversations.map((conversation) => {
+            if (conversation.id !== conversationId) {
+              return conversation;
+            }
+
+            return {
+              ...conversation,
+              updatedAt: now,
+              unreadCount: 0,
+
+              status:
+                conversation.status === "resolved" &&
+                payload.visibility === "public"
+                  ? "open"
+                  : conversation.status,
+
+              assigneeId:
+                payload.visibility === "public"
+                  ? (conversation.assigneeId ?? currentAgent.id)
+                  : conversation.assigneeId,
+            };
+          }),
+        }));
+      },
+
+      // Change conversation status.
+      changeStatus: (conversationId, status) => {
+        set((state) => ({
+          conversations: state.conversations.map((conversation) =>
+            conversation.id === conversationId
+              ? {
+                  ...conversation,
+                  status,
+                  updatedAt: new Date().toISOString(),
+                }
+              : conversation,
+          ),
+        }));
+      },
+
+      // Change conversation priority.
+      changePriority: (conversationId, priority) => {
+        set((state) => ({
+          conversations: state.conversations.map((conversation) =>
+            conversation.id === conversationId
+              ? {
+                  ...conversation,
+                  priority,
+                  updatedAt: new Date().toISOString(),
+                }
+              : conversation,
+          ),
+        }));
+      },
+
+      // Assign or unassign a conversation.
+      assignAgent: (conversationId, agentId) => {
+        set((state) => ({
+          conversations: state.conversations.map((conversation) =>
+            conversation.id === conversationId
+              ? {
+                  ...conversation,
+                  assigneeId: agentId,
+                  updatedAt: new Date().toISOString(),
+                }
+              : conversation,
+          ),
+        }));
+      },
+
+      // Restore the original demonstration dataset.
+      resetDemoData: () => {
+        set({
+          conversations: initialConversations.map((conversation) => ({
+            ...conversation,
+          })),
+
+          messages: mockMessages.map((message) => ({ ...message })),
+
+          selectedConversationId: initialSelectedId,
+        });
+      },
+    }),
+
+    // Persistence configuration
+    {
+      name: "supportflow-inbox-v1",
+
+      version: 1,
+
+      storage: createJSONStorage(() => localStorage),
+
+      // Save data, not action functions.
+      partialize: (state) => ({
+        conversations: state.conversations,
+        messages: state.messages,
+        selectedConversationId: state.selectedConversationId,
       }),
-    }));
-  },
-
-  // Update conversation status.
-  changeStatus: (conversationId, status) => {
-    set((state) => ({
-      conversations: state.conversations.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              status,
-              updatedAt: new Date().toISOString(),
-            }
-          : conversation,
-      ),
-    }));
-  },
-
-  // Update conversation priority.
-  changePriority: (conversationId, priority) => {
-    set((state) => ({
-      conversations: state.conversations.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              priority,
-              updatedAt: new Date().toISOString(),
-            }
-          : conversation,
-      ),
-    }));
-  },
-
-  // Assign or unassign a conversation.
-  assignAgent: (conversationId, agentId) => {
-    set((state) => ({
-      conversations: state.conversations.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              assigneeId: agentId,
-              updatedAt: new Date().toISOString(),
-            }
-          : conversation,
-      ),
-    }));
-  },
-}));
+    },
+  ),
+);

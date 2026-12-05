@@ -1,4 +1,3 @@
-
 import { Navigate, createBrowserRouter } from "react-router";
 
 import App from "@/App";
@@ -15,9 +14,8 @@ export const router = createBrowserRouter([
       {
         path: "inbox",
         lazy: async () => {
-          const { InboxPage } = await import(
-            "@/features/inbox/pages/inbox-page"
-          );
+          const { InboxPage } =
+            await import("@/features/inbox/pages/inbox-page");
 
           return {
             Component: InboxPage,
@@ -27,9 +25,7 @@ export const router = createBrowserRouter([
       {
         path: "ai",
         lazy: async () => {
-          const { PlaceholderPage } = await import(
-            "@/app/placeholder-page"
-          );
+          const { PlaceholderPage } = await import("@/app/placeholder-page");
 
           return {
             Component: () => (
@@ -44,9 +40,7 @@ export const router = createBrowserRouter([
       {
         path: "customers",
         lazy: async () => {
-          const { PlaceholderPage } = await import(
-            "@/app/placeholder-page"
-          );
+          const { PlaceholderPage } = await import("@/app/placeholder-page");
 
           return {
             Component: () => (
@@ -61,9 +55,7 @@ export const router = createBrowserRouter([
       {
         path: "analytics",
         lazy: async () => {
-          const { PlaceholderPage } = await import(
-            "@/app/placeholder-page"
-          );
+          const { PlaceholderPage } = await import("@/app/placeholder-page");
 
           return {
             Component: () => (
@@ -78,17 +70,11 @@ export const router = createBrowserRouter([
       {
         path: "settings",
         lazy: async () => {
-          const { PlaceholderPage } = await import(
-            "@/app/placeholder-page"
-          );
+          const { SettingsPage } =
+            await import("@/features/settings/pages/settings-page");
 
           return {
-            Component: () => (
-              <PlaceholderPage
-                title="Workspace Settings"
-                description="Manage your workspace, team members, preferences, and integrations."
-              />
-            ),
+            Component: SettingsPage,
           };
         },
       },
