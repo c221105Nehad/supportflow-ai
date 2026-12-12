@@ -2,6 +2,7 @@
 import { Bell, Menu } from "lucide-react";
 import { Link } from "react-router";
 
+import { useAuth } from "@/features/auth/auth-provider";
 import { UserAvatar } from "@/components/common/user-avatar";
 
 import {
@@ -23,6 +24,15 @@ export function AppHeader({
   title,
   onMenuClick,
 }: AppHeaderProps) {
+  const { user, signOut } = useAuth();
+
+  const metadataName = user?.user_metadata?.full_name;
+
+  const displayName =
+    typeof metadataName === "string" && metadataName.trim()
+      ? metadataName
+      : user?.email?.split("@")[0] ?? "Support agent";
+
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
 
@@ -51,7 +61,7 @@ export function AppHeader({
       {/* Right section */}
       <div className="flex items-center gap-3">
 
-        {/* Notifications dropdown */}
+        {/* Notifications */}
         <DropdownMenu>
           <DropdownMenuTrigger
             type="button"
@@ -76,7 +86,7 @@ export function AppHeader({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* User profile dropdown */}
+        {/* Authenticated user menu */}
         <DropdownMenu>
           <DropdownMenuTrigger
             type="button"
@@ -84,20 +94,23 @@ export function AppHeader({
             className="rounded-full outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <UserAvatar
-              name="Alex Morgan"
+              name={displayName}
               size="default"
               className="size-9"
               fallbackClassName="bg-indigo-100 text-indigo-700"
             />
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuContent align="end" className="w-60">
+
             <DropdownMenuGroup>
               <DropdownMenuLabel>
-                Alex Morgan
+                <span className="block text-sm font-semibold text-slate-800">
+                  {displayName}
+                </span>
 
-                <span className="block text-xs font-normal text-muted-foreground">
-                  Workspace administrator
+                <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
+                  {user?.email}
                 </span>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
@@ -108,7 +121,17 @@ export function AppHeader({
               <DropdownMenuItem render={<Link to="/settings" />}>
                 Account settings
               </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={() => {
+                  void signOut();
+                }}
+                className="text-rose-600 focus:text-rose-600"
+              >
+                Sign out
+              </DropdownMenuItem>
             </DropdownMenuGroup>
+
           </DropdownMenuContent>
         </DropdownMenu>
 

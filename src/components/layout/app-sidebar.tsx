@@ -9,9 +9,10 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { UserAvatar } from "@/components/common/user-avatar";
 import { NavLink } from "react-router";
 import { useInboxStore } from "@/features/inbox/store/inbox-store";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { useAuth } from "@/features/auth/auth-provider";
 
 interface AppSidebarProps {
   mobileOpen: boolean;
@@ -42,20 +43,27 @@ const mainNavigation = [
   },
 ];
 
-
 export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
-
   const unreadConversationCount = useInboxStore(
     (state) =>
-      state.conversations.filter(
-        (conversation) => conversation.unreadCount > 0
-      ).length
+      state.conversations.filter((conversation) => conversation.unreadCount > 0)
+        .length,
   );
+
+  const { user } = useAuth();
+
+  const metadataName = user?.user_metadata?.full_name;
+
+  const displayName =
+    typeof metadataName === "string" && metadataName.trim()
+      ? metadataName
+      : (user?.email?.split("@")[0] ?? "Support agent");
 
   return (
     <div
-      className={`fixed inset-0 z-40 ${mobileOpen ? "visible" : "invisible"
-        } lg:visible lg:relative lg:inset-auto lg:z-0 lg:w-64 lg:shrink-0`}
+      className={`fixed inset-0 z-40 ${
+        mobileOpen ? "visible" : "invisible"
+      } lg:visible lg:relative lg:inset-auto lg:z-0 lg:w-64 lg:shrink-0`}
     >
       {/* Mobile overlay */}
       <button
@@ -67,8 +75,9 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
 
       <aside
         aria-label="Primary navigation"
-        className={`absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+        className={`absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
         {/* Brand */}
         <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
@@ -131,9 +140,10 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
                   to={item.path}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${isActive
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-indigo-50 text-indigo-700"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     }`
                   }
                 >
@@ -167,9 +177,10 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
               to="/settings"
               onClick={onClose}
               className={({ isActive }) =>
-                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${isActive
-                  ? "bg-indigo-50 text-indigo-700"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-indigo-50 text-indigo-700"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`
               }
             >
@@ -192,12 +203,26 @@ export function AppSidebar({ mobileOpen, onClose }: AppSidebarProps) {
         </div>
 
         {/* User profile */}
-        <UserAvatar
-          name="Alex Morgan"
-          size="default"
-          className="size-9 shrink-0"
-          fallbackClassName="bg-slate-800 text-white"
-        />
+        <div className="border-t border-slate-100 p-4">
+          <div className="flex items-center gap-3">
+            <UserAvatar
+              name={displayName}
+              size="default"
+              className="size-9 shrink-0"
+              fallbackClassName="bg-slate-800 text-white"
+            />
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-slate-800">
+                {displayName}
+              </p>
+
+              <p className="truncate text-[11px] text-slate-400">
+                {user?.email}
+              </p>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
   );
