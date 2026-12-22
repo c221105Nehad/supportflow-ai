@@ -1,9 +1,10 @@
-
 import { Bell, Menu } from "lucide-react";
 import { Link } from "react-router";
 
 import { useAuth } from "@/features/auth/auth-provider";
 import { UserAvatar } from "@/components/common/user-avatar";
+
+import { WorkspaceSwitcher } from "@/features/workspaces/components/workspace-switcher";
 
 import {
   DropdownMenu,
@@ -20,10 +21,7 @@ interface AppHeaderProps {
   onMenuClick: () => void;
 }
 
-export function AppHeader({
-  title,
-  onMenuClick,
-}: AppHeaderProps) {
+export function AppHeader({ title, onMenuClick }: AppHeaderProps) {
   const { user, signOut } = useAuth();
 
   const metadataName = user?.user_metadata?.full_name;
@@ -31,11 +29,10 @@ export function AppHeader({
   const displayName =
     typeof metadataName === "string" && metadataName.trim()
       ? metadataName
-      : user?.email?.split("@")[0] ?? "Support agent";
+      : (user?.email?.split("@")[0] ?? "Support agent");
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-
       {/* Left section */}
       <div className="flex items-center gap-3">
         <button
@@ -52,15 +49,14 @@ export function AppHeader({
             Acme Support / Workspace
           </p>
 
-          <h2 className="text-sm font-semibold text-slate-900">
-            {title}
-          </h2>
+          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
         </div>
+
+        <WorkspaceSwitcher />
       </div>
 
       {/* Right section */}
       <div className="flex items-center gap-3">
-
         {/* Notifications */}
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -75,9 +71,7 @@ export function AppHeader({
 
           <DropdownMenuContent align="end" className="w-72">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>
-                Notifications
-              </DropdownMenuLabel>
+              <DropdownMenuLabel>Notifications</DropdownMenuLabel>
 
               <DropdownMenuItem disabled>
                 You're all caught up. New workspace updates will appear here.
@@ -102,7 +96,6 @@ export function AppHeader({
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-60">
-
             <DropdownMenuGroup>
               <DropdownMenuLabel>
                 <span className="block text-sm font-semibold text-slate-800">
@@ -131,10 +124,8 @@ export function AppHeader({
                 Sign out
               </DropdownMenuItem>
             </DropdownMenuGroup>
-
           </DropdownMenuContent>
         </DropdownMenu>
-
       </div>
     </header>
   );
